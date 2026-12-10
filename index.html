@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snowy Day</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="root"></div>
+
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // ========== СНЕГ + ЗВЁЗДЫ ==========
+        function Snowfall() {
+            const canvasRef = useRef(null);
+
+            useEffect(() => {
+                const canvas = canvasRef.current;
+                const ctx = canvas.getContext('2d');
+                let animationId;
+                let flakes = [];
+                let stars = [];
+
+                function resize() {
+                    canvas.width = window.innerWidth;
+                    canvas.height = window.innerHeight;
+                }
+                resize();
+                window.addEventListener('resize', resize);
+
+                function init() {
+                    flakes = [];
+                    stars = [];
+                    const flakeCount = Math.min(80, Math.floor(window.innerWidth / 18));
+                    for (let i = 0; i < flakeCount; i++) {
+                        flakes.push({
+                            x: Math.random() * canvas.width,
+                            y: Math.random() * canvas.height,
+                            r: Math.random() * 3.5 + 1.5,
+                            speed: Math.random() * 0.4 + 0.15,
+                            drift: Math.random() * 0.6 - 0.3,
+                            opacity: Math.random() * 0.5 + 0.5,
+                        });
+                    }
+                    const starCount = 60;
+                    for (let i = 0; i < starCount; i++) {
+                        stars.push({
+                            x: Math.random() * canvas.width,
+                            y: Math.random() * canvas.height * 0.6,
+                            r: Math.random() * 1.2 + 0.3,
+                            phase: Math.random() * Math.PI * 2,
+                            speed: Math.random() * 0.02 + 0.005,
+                        });
+                    }
+                }
+                init();
+
+                let time = 0;
+                function draw() {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    time += 0.02;
+
+                    // Звёзды
+                    stars.forEach(s => {
+                        const twinkle = 0.4 + 0.6 * Math.abs(Math.sin(s.phase + time * s.speed * 10));
+                        ctx.beginPath();
+                        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(255, 240, 200, ${twinkle})`;
+                        ctx.fill();
+                    });
+
+                    // Снег
+                    flakes.forEach(f => {
+                        ctx.beginPath();
+                        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+                        ctx.fill();
+
+                        f.y += f.speed;
+                        f.x += f.drift + Math.sin(time + f.y * 0.01) * 0.2;
+
+                        if (f.y > canvas.height + 10) {
+                            f.y = -10;
+                            f.x = Math.random() * canvas.width;
+                        }
+                        if (f.x > canvas.width + 10) f.x = -10;
+                        if (f.x < -10) f.x = canvas.width + 10;
+                    });
+
+                    animationId = requestAnimationFrame(draw);
+                }
+                draw();
+
+                return () => {
+                    cancelAnimationFrame(animationId);
+                    window.removeEventListener('resize', resize);
+                };
+            }, []);
+
+            return <canvas ref={canvasRef} className="snowfall" />;
+        }
+
+        // ========== ГИРЛЯНДА ==========
+        function Garland() {
+            return (
+                <div className="garland">
+                    {Array.from({ length: 24 }).map((_, i) => (
+                        <span
+                            key={i}
+                            className="bulb"
+                            style={{
+                                animationDelay: `${(i % 6) * 0.25}s`,
+                                '--bulb-color': i % 3 === 0 ? '#ffd166' : i % 3 === 1 ? '#ff6b6b' : '#8ab4f8',
+                            }}
+                        />
+                    ))}
+                </div>
+            );
+        }
+
+        // ========== ЁЛКА ==========
+        function Tree() {
+            return (
+                <div className="tree">
+                    <div className="tree-tier tier-1" />
+                    <div className="tree-tier tier-2" />
+                    <div className="tree-tier tier-3" />
+                    <div className="tree-star">★</div>
+                </div>
+            );
+        }
+
+        // ========== ХЕДЕР ==========
+        function Header() {
+            return (
+                <header className="header">
+                    <Garland />
+                    <div className="header-inner">
+                        <div className="logo">YN</div>
+                        <nav className="nav">
+                            <a href="#about">About</a>
+                            <a href="#links">Links</a>
+                        </nav>
+                    </div>
+                </header>
+            );
+        }
+
+        // ========== HERO ==========
+        function Hero() {
+            return (
+                <section className="hero">
+                    <Tree />
+                    <div className="avatar">YN</div>
+                    <h1 className="name">Enter your name</h1>
+                    <p className="role">Enter your profession</p>
+                    <a href="#about" className="cta">Узнать больше</a>
+                </section>
+            );
+        }
+
+        // ========== ABOUT ==========
+        function About() {
+            return (
+                <section id="about" className="section">
+                    <h2 className="section-title">About</h2>
+                    <p className="bio">
+                        Enter your bio. Расскажи о себе в двух-трёх предложениях:
+                        чем занимаешься, что любишь, куда движешься.
+                    </p>
+                </section>
+            );
+        }
+
+        // ========== LINKS ==========
+        function Links() {
+            return (
+                <section id="links" className="section">
+                    <h2 className="section-title">Links</h2>
+                    <div className="links-grid">
+                        <a href="#" className="link-card">GitHub</a>
+                        <a href="#" className="link-card">Telegram</a>
+                        <a href="#" className="link-card">Email</a>
+                    </div>
+                </section>
+            );
+        }
+
+        // ========== FOOTER ==========
+        function Footer() {
+            return (
+                <footer className="footer">
+                    <p>© 2026 Enter your name. Сделано на React.</p>
+                </footer>
+            );
+        }
+
+        // ========== APP ==========
+        function App() {
+            return (
+                <div className="app">
+                    <Snowfall />
+                    <Header />
+                    <main>
+                        <Hero />
+                        <About />
+                        <Links />
+                    </main>
+                    <Footer />
+                </div>
+            );
+        }
+
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+</body>
+</html>
